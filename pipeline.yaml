@@ -1,0 +1,429 @@
+project:
+  name: "insurance-portal-application"
+  version: "1.0.0"
+  description: "Unified web-based insurance platform serving Admin, Employee, and Customer roles with policy management, claims processing, renewals, ratings, virtual assistant, and monthly reporting capabilities"
+  domain: "insurance"
+  priority: "high"
+  deadline: "2026-12-31"
+  stakeholders:
+    product_owner: "govindarajcs@live.com"
+    tech_lead: "Insurance Platform Team Lead"
+    team: "Insurance Platform Team"
+
+functional_requirements:
+  features:
+    - id: "F001"
+      name: "User Authentication and Session Management"
+      description: "Secure login with username/password, JWT-based session validation, account lockout after failed attempts, role-based redirection"
+      priority: "critical"
+      acceptance_criteria:
+        - "Users can login with valid credentials and receive JWT token"
+        - "Invalid credentials return appropriate error message"
+        - "Account locks after 5 failed login attempts within 15 minutes"
+        - "Users redirect to role-appropriate dashboard after successful login"
+        - "JWT tokens expire after 8 hours of inactivity"
+    - id: "F002"
+      name: "Role-Based Access Control"
+      description: "Granular permission enforcement across all features with Admin, Employee, Customer role separation"
+      priority: "critical"
+      acceptance_criteria:
+        - "Admin can access all system features and data"
+        - "Employee can manage policies and process claims but not user management"
+        - "Customer can only access their own data and submit claims/renewals"
+        - "Cross-role data access attempts return 403 Forbidden"
+        - "All API endpoints validate user permissions before processing"
+    - id: "F003"
+      name: "User Management"
+      description: "Admin-only capability to create, update, and remove user accounts with role assignment"
+      priority: "high"
+      acceptance_criteria:
+        - "Admin can create new users with role assignment"
+        - "Admin can update existing user details and roles"
+        - "Admin can deactivate/delete user accounts"
+        - "Non-admin users cannot access user management endpoints"
+        - "User data validation prevents invalid email formats and weak passwords"
+    - id: "F004"
+      name: "Policy Management"
+      description: "Create, view, and manage insurance policies with role-based access restrictions"
+      priority: "critical"
+      acceptance_criteria:
+        - "Employees and Customers can create new policies"
+        - "Customers can only view and manage their own policies"
+        - "Admin and Employees can view all policies"
+        - "Policy creation validates required fields and business rules"
+        - "Policy updates maintain audit trail of changes"
+    - id: "F005"
+      name: "Claims Processing"
+      description: "Submit, review, approve/reject claims with status tracking and validation"
+      priority: "critical"
+      acceptance_criteria:
+        - "Customers can submit claims against active policies"
+        - "Claims against expired/invalid policies are rejected"
+        - "Employees can review and update claim status"
+        - "Duplicate claim processing is prevented"
+        - "Claim status changes trigger notifications"
+    - id: "F006"
+      name: "Policy Renewal"
+      description: "Customer-initiated policy renewal requests with validation and processing"
+      priority: "high"
+      acceptance_criteria:
+        - "Customers can request renewal of active policies"
+        - "Renewal requests for inactive policies are rejected"
+        - "System validates policy eligibility before processing renewal"
+        - "Renewal creates new policy version with updated terms"
+        - "Renewal history is maintained for audit purposes"
+    - id: "F007"
+      name: "Customer Ratings and Feedback"
+      description: "Customer rating submission with validation and aggregation for reporting"
+      priority: "medium"
+      acceptance_criteria:
+        - "Customers can submit ratings (1-5 scale) with optional feedback"
+        - "Rating values outside 1-5 range are rejected"
+        - "Only authenticated customers can submit ratings"
+        - "Ratings are aggregated for monthly reporting"
+        - "Feedback text is sanitized to prevent XSS attacks"
+    - id: "F008"
+      name: "Monthly Reporting"
+      description: "Generate business reports for Admin and Employee roles covering policies, claims, ratings, and revenue"
+      priority: "high"
+      acceptance_criteria:
+        - "Admin and Employee can generate monthly reports"
+        - "Reports include new policies, processed claims, average ratings, total revenue"
+        - "Customers are denied access to reporting features"
+        - "Reports can be filtered by date range"
+        - "Report data is accurate and matches transactional data"
+    - id: "F009"
+      name: "Virtual Assistant (Agent Bot)"
+      description: "AI-powered conversational assistant for natural language interactions with role-based permissions"
+      priority: "high"
+      acceptance_criteria:
+        - "Bot understands intents for claim submission, policy creation, renewals, general queries"
+        - "Bot enforces same RBAC rules as standard UI"
+        - "Ambiguous input triggers clarification prompts"
+        - "Bot responses are contextually appropriate and helpful"
+        - "Bot maintains conversation context within session"
+
+  api_endpoints:
+    - path: "/api/auth/login"
+      method: "POST"
+      description: "Authenticate user and return JWT token"
+      request_body:
+        username: "string"
+        password: "string"
+      response:
+        token: "string"
+        user_id: "string"
+        role: "string"
+        expires_at: "datetime"
+    - path: "/api/users"
+      method: "POST"
+      description: "Create new user account (Admin only)"
+      request_body:
+        username: "string"
+        email: "string"
+        password: "string"
+        role: "string"
+        full_name: "string"
+      response:
+        user_id: "string"
+        username: "string"
+        email: "string"
+        role: "string"
+        created_at: "datetime"
+    - path: "/api/policies"
+      method: "POST"
+      description: "Create new insurance policy"
+      request_body:
+        customer_id: "string"
+        policy_type: "string"
+        coverage_amount: "decimal"
+        premium: "decimal"
+        start_date: "date"
+        end_date: "date"
+      response:
+        policy_id: "string"
+        policy_number: "string"
+        status: "string"
+        created_at: "datetime"
+    - path: "/api/claims"
+      method: "POST"
+      description: "Submit insurance claim"
+      request_body:
+        policy_id: "string"
+        claim_amount: "decimal"
+        incident_date: "date"
+        description: "string"
+        supporting_documents: "array"
+      response:
+        claim_id: "string"
+        claim_number: "string"
+        status: "string"
+        submitted_at: "datetime"
+    - path: "/api/reports/monthly"
+      method: "GET"
+      description: "Generate monthly business report"
+      request_body: {}
+      response:
+        report_period: "string"
+        new_policies_count: "integer"
+        processed_claims_count: "integer"
+        average_rating: "decimal"
+        total_revenue: "decimal"
+        generated_at: "datetime"
+
+  business_rules:
+    - rule: "Users can only access data within their role permissions"
+      enforcement: "JWT middleware validates role permissions on every API request"
+    - rule: "Claims can only be submitted against active, non-expired policies"
+      enforcement: "Policy validation service checks policy status and expiry before claim creation"
+    - rule: "Policy renewals are only allowed for active policies within 30 days of expiry"
+      enforcement: "Renewal service validates policy status and expiry date before processing"
+    - rule: "Customer ratings must be between 1 and 5 inclusive"
+      enforcement: "Input validation rejects ratings outside acceptable range"
+    - rule: "Monthly reports are only accessible to Admin and Employee roles"
+      enforcement: "RBAC middleware blocks Customer role access to reporting endpoints"
+
+non_functional_requirements:
+  performance:
+    response_time:
+      api_endpoints: "< 2 seconds"
+      page_loads: "< 3 seconds"
+      database_queries: "< 500ms"
+    throughput: "1000 requests per second"
+    concurrent_users: 500
+  scalability:
+    horizontal_scaling: true
+    min_instances: 2
+    max_instances: 10
+    scale_up_threshold: "CPU > 70% for 5 minutes"
+    scale_down_threshold: "CPU < 30% for 10 minutes"
+  availability:
+    uptime_sla: "99.9%"
+    rpo: "1 hour"
+    rto: "30 minutes"
+    multi_region: false
+  security:
+    authentication: "JWT with 8-hour expiry"
+    authorization: "Role-based access control with granular permissions"
+    encryption_at_rest: true
+    encryption_in_transit: true
+    security_scanning: true
+    compliance_standards: ["GDPR", "SOC2"]
+  reliability:
+    error_rate_threshold: "< 0.1%"
+    circuit_breaker: true
+    retry_policy:
+      max_attempts: 3
+      backoff_strategy: "exponential"
+      initial_delay: "1s"
+    health_checks:
+      endpoint: "/actuator/health"
+      interval: "30s"
+      timeout: "5s"
+
+data_models:
+  schemas:
+    CreateUserRequest:
+      username: "string"
+      email: "string"
+      password: "string"
+      role: "string"
+      full_name: "string"
+    UserResponse:
+      user_id: "string"
+      username: "string"
+      email: "string"
+      role: "string"
+      full_name: "string"
+      created_at: "datetime"
+      last_login: "datetime"
+    DataProcessRequest:
+      report_type: "string"
+      start_date: "date"
+      end_date: "date"
+      filters: "object"
+  database_tables:
+    - name: "users"
+      type: "mysql"
+      columns:
+        - name: "user_id"
+          type: "varchar(36)"
+          primary_key: true
+        - name: "username"
+          type: "varchar(50)"
+          unique: true
+        - name: "email"
+          type: "varchar(100)"
+          unique: true
+        - name: "password_hash"
+          type: "varchar(255)"
+        - name: "role"
+          type: "enum('admin','employee','customer')"
+        - name: "full_name"
+          type: "varchar(100)"
+        - name: "created_at"
+          type: "timestamp"
+        - name: "last_login"
+          type: "timestamp"
+    - name: "policies"
+      type: "mysql"
+      columns:
+        - name: "policy_id"
+          type: "varchar(36)"
+          primary_key: true
+        - name: "policy_number"
+          type: "varchar(20)"
+          unique: true
+        - name: "customer_id"
+          type: "varchar(36)"
+          foreign_key: "users.user_id"
+        - name: "policy_type"
+          type: "varchar(50)"
+        - name: "coverage_amount"
+          type: "decimal(12,2)"
+        - name: "premium"
+          type: "decimal(10,2)"
+        - name: "start_date"
+          type: "date"
+        - name: "end_date"
+          type: "date"
+        - name: "status"
+          type: "enum('active','expired','cancelled')"
+        - name: "created_at"
+          type: "timestamp"
+    - name: "claims"
+      type: "mysql"
+      columns:
+        - name: "claim_id"
+          type: "varchar(36)"
+          primary_key: true
+        - name: "claim_number"
+          type: "varchar(20)"
+          unique: true
+        - name: "policy_id"
+          type: "varchar(36)"
+          foreign_key: "policies.policy_id"
+        - name: "customer_id"
+          type: "varchar(36)"
+          foreign_key: "users.user_id"
+        - name: "claim_amount"
+          type: "decimal(12,2)"
+        - name: "incident_date"
+          type: "date"
+        - name: "description"
+          type: "text"
+        - name: "status"
+          type: "enum('submitted','under_review','approved','rejected','paid')"
+        - name: "submitted_at"
+          type: "timestamp"
+        - name: "processed_at"
+          type: "timestamp"
+
+sample_data:
+  test_users:
+    - email: "admin@insurance.com"
+      password: "Admin123!"
+      full_name: "System Administrator"
+      age: 35
+    - email: "employee@insurance.com"
+      password: "Employee123!"
+      full_name: "John Employee"
+      age: 28
+    - email: "customer@insurance.com"
+      password: "Customer123!"
+      full_name: "Jane Customer"
+      age: 42
+  test_data_payloads:
+    - data_type: "policy_creation"
+      payload:
+        customer_id: "cust-001"
+        policy_type: "auto"
+        coverage_amount: 50000.00
+        premium: 1200.00
+        start_date: "2026-01-01"
+        end_date: "2026-12-31"
+      priority: "high"
+    - data_type: "claim_submission"
+      payload:
+        policy_id: "pol-001"
+        claim_amount: 5000.00
+        incident_date: "2026-03-15"
+        description: "Vehicle collision damage"
+      priority: "high"
+  seed_data:
+    admin_user:
+      username: "admin"
+      email: "admin@insurance.com"
+      role: "admin"
+      full_name: "System Administrator"
+    default_configuration:
+      jwt_expiry_hours: 8
+      max_login_attempts: 5
+      lockout_duration_minutes: 15
+      password_min_length: 8
+
+output_structures:
+  artifacts:
+    - name: "API Documentation"
+      type: "openapi"
+      structure: ["paths", "components", "security", "info"]
+      description: "Complete API specification with request/response schemas"
+    - name: "Database Schema"
+      type: "sql"
+      structure: ["tables", "indexes", "constraints", "triggers"]
+      description: "MySQL and PostgreSQL database schemas with relationships"
+    - name: "Kubernetes Manifests"
+      type: "yaml"
+      structure: ["deployments", "services", "configmaps", "secrets"]
+      description: "Complete Kubernetes deployment configuration"
+  deliverables:
+    - type: "source_code"
+      format: "git_repository"
+      location: "https://github.com/insurance-platform/portal"
+    - type: "docker_images"
+      format: "container_registry"
+      location: "registry.insurance-portal.com"
+    - type: "documentation"
+      format: "markdown"
+      location: "docs/"
+
+technology_stack:
+  languages:
+    primary: "Java"
+    version: "17"
+    secondary:
+      - language: "TypeScript"
+        version: "5.0"
+        purpose: "Frontend development"
+      - language: "Python"
+        version: "3.11"
+        purpose: "Data processing and AI integration"
+  frameworks:
+    backend:
+      - name: "Spring Boot"
+        version: "3.2"
+        purpose: "Microservices development"
+      - name: "Spring Security"
+        version: "6.2"
+        purpose: "Authentication and authorization"
+    testing:
+      - name: "JUnit"
+        version: "5.10"
+        purpose: "Unit testing"
+      - name: "Testcontainers"
+        version: "1.19"
+        purpose: "Integration testing"
+  databases:
+    primary:
+      type: "mysql"
+      version: "8.0"
+      purpose: "Transactional data storage"
+    cache:
+      type: "redis"
+      version: "7.x"
+      purpose: "Session storage and caching"
+    document_store:
+      type: "none"
+      version: ""
+      purpose: ""
+  message
